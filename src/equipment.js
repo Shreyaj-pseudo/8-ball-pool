@@ -36,7 +36,20 @@ function ballMaterial(number) {
       if (number === 6 || number === 9) ctx.fillRect(x - 10, 148, 20, 3)
     }
   })
-  return new THREE.MeshPhysicalMaterial({ map, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.14 })
+  const material = new THREE.MeshPhysicalMaterial({ map, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.14 })
+  if (number) {
+    // Filter the markings during fast rotation to reduce flicker between frames.
+    const blur = { value: 0 }
+    material.userData.blur = blur
+    material.onBeforeCompile = shader => {
+      shader.uniforms.rotationBlur = blur
+      shader.fragmentShader = 'uniform float rotationBlur;\n' + shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        'diffuseColor *= texture2D(map, vMapUv, rotationBlur);'
+      )
+    }
+  }
+  return material
 }
 
 export function addBalls(scene, balls) {

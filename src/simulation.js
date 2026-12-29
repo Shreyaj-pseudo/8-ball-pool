@@ -32,8 +32,8 @@ function ball(number, x, z) {
   }
 }
 
-export function createMatch(seed) {
-  if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) {
+export function createMatch(seed, gapSeed = seed) {
+  if ([seed, gapSeed].some(value => !Number.isInteger(value) || value < 0 || value > 0xffffffff)) {
     throw new RangeError('Seed must be an unsigned 32-bit integer')
   }
   const random = randomSource(seed)
@@ -54,8 +54,35 @@ export function createMatch(seed) {
       balls.push(ball(rack.shift(), (column - row / 2) * spacing, z))
     }
   }
+  // A hand-racked triangle has tiny gaps. Keep the apex on the foot spot.
+  const gapRandom = gapSeed === seed ? random : randomSource(gapSeed)
+  for (const { position } of balls.slice(2)) {
+    position[0] += (gapRandom() - 0.5) * 0.0004
+    position[2] += (gapRandom() - 0.5) * 0.0004
+  }
+  for (let pass = 0; pass < 240; pass++) {
+    let moved = false
+    for (let i = 1; i < balls.length; i++) {
+      const a = balls[i].position
+      for (let j = i + 1; j < balls.length; j++) {
+        const b = balls[j].position
+        const dx = b[0] - a[0]
+        const dz = b[2] - a[2]
+        const distance = Math.hypot(dx, dz)
+        if (distance >= spacing - 1e-13) continue
+        const shift = (spacing - distance + 1e-12) / distance
+        const share = i === 1 ? 0 : 0.5
+        a[0] -= dx * shift * share
+        a[2] -= dz * shift * share
+        b[0] += dx * shift * (1 - share)
+        b[2] += dz * shift * (1 - share)
+        moved = true
+      }
+    }
+    if (!moved) break
+  }
   return {
-    seed, balls, shooter: 'Ethan', groups: null, phase: 'break',
+    seed, gapSeed, balls, shooter: 'Ethan', groups: null, phase: 'break',
     placement: 'behind-head-string', calledPocket: null
   }
 }

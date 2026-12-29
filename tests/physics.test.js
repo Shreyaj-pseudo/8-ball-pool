@@ -61,6 +61,43 @@ test('straight hits, cuts, banks, jaw contacts and breaks are repeatable', () =>
   }
 })
 
+test('the break settles identically at 30, 60 and 144 frames per second', () => {
+  function replay(fps) {
+    const match = testShot(42, 'Break')
+    const events = []
+    let budget = 0
+    for (let frame = 0; frame < fps * 25; frame++) {
+      budget += 240
+      while (budget >= fps) {
+        budget -= fps
+        events.push(...step(match))
+        if (match.restTicks === 12) return { events, match }
+      }
+    }
+    assert.fail('break failed to settle')
+  }
+  const reference = replay(60)
+  assert.deepEqual(replay(30), reference)
+  assert.deepEqual(replay(144), reference)
+})
+
+test('slow contacts after a break settle without repeated zero-time impacts', () => {
+  for (const [seed, speed] of [[33, 9], [35, 4]]) run(testShot(seed, 'Break', speed))
+})
+
+test('fast cuts transfer less sidespin per unit of speed than slow cuts', () => {
+  function transferredSpin(speed) {
+    const match = testShot(42, 'Cut', speed)
+    for (let i = 0; i < 240; i++) {
+      if (step(match).some(e => e.type === 'ball')) {
+        return Math.abs(match.balls[1].angularVelocity[1]) / speed
+      }
+    }
+    assert.fail('missed target')
+  }
+  assert.ok(transferredSpin(6) < transferredSpin(2) * 0.5)
+})
+
 test('a full break transfers speed to both rear corners and keeps the cue near mid-table', () => {
   const match = testShot(42, 'Break')
   while (!step(match).some(event => event.type === 'ball')) {}
@@ -69,7 +106,7 @@ test('a full break transfers speed to both rear corners and keeps the cue near m
   const right = match.balls[15]
   assert.ok(left.velocity[0] < -1 && right.velocity[0] > 1)
   assert.ok(left.velocity[2] < -2 && right.velocity[2] < -2)
-  assert.ok(Math.abs(left.velocity[2] - right.velocity[2]) < 0.1)
+  assert.ok(Math.abs(left.velocity[2] - right.velocity[2]) < 0.6)
   assert.ok(Math.abs(cue.velocity[2]) < Math.abs(left.velocity[2]))
   for (let i = 0; i < 240; i++) step(match)
   const objects = match.balls.slice(1)
@@ -90,6 +127,36 @@ test('a fast ball reaches each shelf once, including the corner pockets', () => 
     const { events } = run(match)
     assert.deepEqual(events.filter(e => e.type === 'pocket'), [{ type: 'pocket', ball: 0, pocket: index }])
   }
+})
+
+test('a center hit slides into a roll and stops short of the rail at low speed', () => {
+  const match = testShot(0, 'Rail test', 0.5)
+  const cue = match.balls[0]
+  const start = cue.position[2]
+  for (let i = 0; i < 18; i++) step(match)
+  assert.ok(Math.abs(cue.velocity[2] + 0.5 * 5 / 7) < 0.002)
+  assert.ok(Math.abs(cue.velocity[2] + r * cue.angularVelocity[0]) < 1e-9)
+  const { events } = run(match)
+  assert.equal(events.length, 1)
+  assert.ok(Math.abs(start - cue.position[2] - 0.478) < 0.001)
+})
+
+test('a firm center hit travels at least four table lengths with four rail contacts', () => {
+  const match = testShot(0, 'Rail test', 8)
+  const cue = match.balls[0]
+  const start = cue.position[2]
+  const { events } = run(match)
+  const rails = events.filter(e => e.type === 'rail')
+  assert.equal(rails.length, 4)
+  let previous = start
+  let travel = 0
+  for (const { position } of rails) {
+    assert.ok(Math.abs(Math.abs(position[2]) - (table.length / 2 - r)) < 1e-9)
+    travel += Math.abs(position[2] - previous)
+    previous = position[2]
+  }
+  travel += Math.abs(cue.position[2] - previous)
+  assert.ok(travel >= 4 * table.length && travel < 4.5 * table.length)
 })
 
 test('a rolling ball rebounds cleanly and rolls away after the slide', () => {
@@ -114,7 +181,7 @@ test('an oblique rebound shares cushion friction between roll and sidespin', () 
   assert.equal(step(match)[0].type, 'rail')
   // Remove the cloth impulse during the remainder of this tick.
   const brake = (1 - r * cue.angularVelocity[2]) * 0.4 - (cue.velocity[0] + 0.875)
-  const sideways = (cue.angularVelocity[1] + 20 / 240) * r * 0.4
+  const sideways = (cue.angularVelocity[1] + 15 / 240) * r * 0.4
   assert.ok(sideways > 0)
   assert.ok(Math.hypot(brake, sideways) <= 0.14 * 1.875 + 1e-9)
 })
@@ -127,7 +194,7 @@ test('a slow rolling ball stops at the expected distance on the cloth', () => {
   cue.angularVelocity = [0, 0, 0.3 / r]
   const { events } = run(match)
   assert.equal(events.length, 1)
-  assert.ok(Math.abs(cue.position[0] + 0.5 - 0.382) < 0.003)
+  assert.ok(Math.abs(cue.position[0] + 0.5 - 0.316) < 0.003)
 })
 
 test('a ball touching the rail rebounds, and sidespin changes the exit direction', () => {

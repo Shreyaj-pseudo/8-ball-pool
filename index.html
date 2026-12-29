@@ -26,18 +26,38 @@
       input, button, select { font: inherit; border-radius: 6px; padding: 10px; }
       select, .shots button:last-child { background: #211712; color: inherit; border: 1px solid #997956; }
       .shots { padding-bottom: 0; gap: 8px; }
+      #speed { width: 4em; }
+      #turn { font-size: 14px; }
       input { width: 7em; background: #211712; color: inherit; border: 1px solid #997956; }
       button { background: #f4ca87; color: #321c10; border: 0; cursor: pointer; font-weight: 600; }
       button:hover { background: #ffe0aa; }
       #error { text-align: center; }
+      #hint { text-align: center; font-size: 14px; color: #f8dca9; margin: 9px 4px; }
+      main canvas { cursor: crosshair; }
+      #spin {
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        width: min(32vh, 48vw); aspect-ratio: 1; border-radius: 50%;
+        background: #ffefd4aa; border: 2px solid #fff4dd;
+        box-shadow: 0 4px 20px #0005; pointer-events: none;
+      }
+      #spin::before, #marker {
+        content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        width: 8px; height: 8px; border-radius: 50%; background: #40271988;
+      }
+      #marker { width: 14px; height: 14px; background: #9e3024; border: 2px solid white; }
+      body.playing { height: 100svh; grid-template-rows: 1fr auto; }
+      body.playing header, body.playing footer { display: none; }
+      body.playing #hint { position: absolute; bottom: 10px; left: 0; right: 0; text-shadow: 0 1px 4px black; }
     </style>
   </head>
   <body>
     <header><h1>8-ball Pool</h1><span id="turn"></span></header>
     <main>
       <canvas aria-label="Opening rack on a green pool table"></canvas>
+      <div id="spin" hidden aria-label="Cue ball contact point"><span id="marker"></span></div>
       <p id="error" role="alert"></p>
     </main>
+    <p id="hint">Click the table to walk · WASD to move · E to get down</p>
     <footer>
     <nav aria-label="Table view">
       <button aria-pressed="true">Standing</button>
@@ -51,7 +71,10 @@
         <option>Cut</option>
         <option>Bank</option>
         <option>Jaw</option>
+        <option>Rail test</option>
       </select>
+      <label for="speed">m/s</label>
+      <input id="speed" type="number" min="0.1" max="10" step="0.1" value="6" required>
       <button id="shoot">Run shot</button>
       <button id="reset">Reset</button>
     </div>

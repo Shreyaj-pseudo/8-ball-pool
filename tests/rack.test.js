@@ -55,3 +55,22 @@ test('invalid seeds are rejected', () => {
     assert.throws(() => createMatch(seed), RangeError)
   }
 })
+
+test('seeded racks have small gaps and retain the foot spot', () => {
+  const gaps = gapSeed => {
+    const balls = createMatch(42, gapSeed).balls.slice(1)
+    const result = []
+    for (const [i, a] of balls.entries()) {
+      for (const b of balls.slice(i + 1)) {
+        const gap = Math.hypot(a.position[0] - b.position[0], a.position[2] - b.position[2]) - table.diameter
+        assert.ok(gap >= -1e-12)
+        if (gap < 0.001) result.push(gap)
+      }
+    }
+    assert.equal(result.length, 30)
+    assert.ok(result.some(gap => gap > 0.00001))
+    assert.ok(result.every(gap => gap < 0.0005))
+    return result
+  }
+  assert.notDeepEqual(gaps(42), gaps(43))
+})

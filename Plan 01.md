@@ -117,6 +117,21 @@ Build in order. Keep each checkpoint runnable, using simple geometry and test sh
 
 Record the tested browser, GPU, mouse settings, frame times and any physics calibration changes at 01.10. Compare speed, stopping distance and rebound angles against measured shots. Repeatability alone cannot establish realism.
 
+### 01.10 table calibration
+
+The opening rack uses seeded offsets of up to 0.2 mm on each axis, followed by separation of overlapping balls. The apex stays on the foot spot. The compression solver accounts for the time needed to close small gaps. The 8 can stay near its spot or move substantially depending on the rack.
+
+Use 0.21 for sliding friction, 0.0145 for rolling resistance and 15 rad/s² for sidespin deceleration. The slower bar cloth sits near the upper end of [published rolling resistance ranges](https://drdavepoolinfo.com/faq/physics/physical-properties/). Ball-to-ball friction varies with surface slip speed according to [Alciatore TP A.14](https://drdavepoolinfo.com/technical_proofs/new/TP_A-14.pdf). Normal rolling follows the ball circumference. The renderer softens fast-moving markings to reduce flicker.
+
+| Test | Result |
+| --- | --- |
+| Rail test at 0.5 m/s | 0.478 m of travel with no cushion contact |
+| Rail test at 8 m/s | 10.27 m of travel with four cushion contacts, about 4.04 table lengths. The [WPA test](https://wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf) specifies a firm stroke without a fixed speed. |
+| Straight break at 6 m/s | The 8 moved about 3.2 cm on the first break with seed 42. Repeated breaks use fresh rack gaps. |
+| Playback | Identical events and final states at simulated 30, 60 and 144 FPS. Chrome fast-forward with F matched normal playback. |
+
+For a measured comparison, record a straight roll and a bank on the same physical table with a fixed camera and known scale. Measure incoming speed, outgoing speed, rebound angle and stopping distance. Use the measured speed as the simulation input. The current values are provisional until that comparison is available.
+
 ## 6. How later work builds on Plan 01
 
 Append new baseline features as **01.11 onward** with prerequisites and an acceptance check. Keep completed milestone numbers stable. A later numbered plan should name the Plan 01 checkpoint it builds on.
