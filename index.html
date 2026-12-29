@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>8-ball Pool</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        background: radial-gradient(ellipse at 50% 35%, #55321e, #1a110e 75%);
+        color: #fff1d6;
+        font: 16px system-ui, sans-serif;
+      }
+      header, form, nav, .shots { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; padding: 14px; }
+      nav { padding: 0; gap: 6px; }
+      nav button { color: #f4ca87; background: transparent; border: 1px solid #997956; }
+      nav button[aria-pressed="true"], nav button:hover { background: #f4ca87; color: #321c10; }
+      @media (max-width: 570px) { header, form { flex-wrap: wrap; } }
+      h1 { font: bold 32px Georgia, serif; margin: 0; }
+      #turn { color: #ebc891; border-left: 1px solid #9b7551; padding-left: 14px; }
+      main { position: relative; min-height: 240px; }
+      canvas { position: absolute; width: 100%; height: 100%; }
+      input, button, select { font: inherit; border-radius: 6px; padding: 10px; }
+      select, .shots button:last-child { background: #211712; color: inherit; border: 1px solid #997956; }
+      .shots { padding-bottom: 0; gap: 8px; }
+      input { width: 7em; background: #211712; color: inherit; border: 1px solid #997956; }
+      button { background: #f4ca87; color: #321c10; border: 0; cursor: pointer; font-weight: 600; }
+      button:hover { background: #ffe0aa; }
+      #error { text-align: center; }
+    </style>
+  </head>
+  <body>
+    <header><h1>8-ball Pool</h1><span id="turn"></span></header>
+    <main>
+      <canvas aria-label="Opening rack on a green pool table"></canvas>
+      <p id="error" role="alert"></p>
+    </main>
+    <footer>
+    <nav aria-label="Table view">
+      <button aria-pressed="true">Standing</button>
+      <button aria-pressed="false">Overhead</button>
+      <button aria-pressed="false">Rack</button>
+    </nav>
+    <div class="shots">
+      <select aria-label="Test shot">
+        <option>Break</option>
+        <option>Straight</option>
+        <option>Cut</option>
+        <option>Bank</option>
+        <option>Jaw</option>
+      </select>
+      <button id="shoot">Run shot</button>
+      <button id="reset">Reset</button>
+    </div>
+    <form>
+      <label for="seed">Rack seed</label>
+      <input id="seed" name="seed" type="number" min="0" max="4294967295" required>
+      <button>Load rack</button>
+    </form>
+    </footer>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
